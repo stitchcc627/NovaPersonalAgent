@@ -10,8 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: deepnovacore/NovaPersonalAgent
-          ref: 114613cf75fbdafb233fef057e16c5efcd049f24
+          repository: stitchcc626/NovaPersonalAgent
+          ref: be79bc8c2aba49ec3a2607b9f6bfb5309dec81e8
       - name: Bake and smoke-test the pinned iOS document runtime
         working-directory: clients/flutter/tool/linux/documents
         run: |
@@ -37,8 +37,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: deepnovacore/NovaPersonalAgent
-          ref: 114613cf75fbdafb233fef057e16c5efcd049f24
+          repository: stitchcc626/NovaPersonalAgent
+          ref: be79bc8c2aba49ec3a2607b9f6bfb5309dec81e8
       - name: Verify ARM64 and Xcode
         run: |
           test "$(uname -m)" = arm64
@@ -71,6 +71,18 @@ jobs:
           git clone --depth 1 --branch 3.44.6 https://github.com/flutter/flutter.git "$NOVA_CI_ROOT/flutter-sdk"
           echo "$NOVA_CI_ROOT/flutter-sdk/bin" >> "$GITHUB_PATH"
           "$NOVA_CI_ROOT/flutter-sdk/bin/flutter" --version
+      - name: Apply upstream OpenCode Go iOS session-header fix 1c3d4bce
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch="$RUNNER_TEMP/opencode-go-ios.patch"
+          curl -4 -fsSL --retry 4 --retry-delay 2 --connect-timeout 20 --max-time 120 'https://github.com/deepnovacore/NovaPersonalAgent/commit/1c3d4bce28fdbc586ef72bd2ac45c72afde77d6c.patch' -o "$patch"
+          git apply --check "$patch"
+          git apply "$patch"
+          git diff --check
+          git diff --stat
+          echo 'Applied upstream fix 1c3d4bce: chat and native tasks send provider session header.'
+
       - name: Run OpenCode Go and model regression tests
         working-directory: ${{ github.workspace }}/clients/flutter
         run: |
@@ -150,7 +162,7 @@ jobs:
           tag="ios-unsigned-$(date -u +%Y%m%d-%H%M%S)"
           gh release create "$tag" "$RUNNER_TEMP/nearside-unsigned.ipa" "$RUNNER_TEMP/nearside-unsigned.ipa.sha256" \
             --title "NearSide iOS 未签名 IPA $tag" \
-            --notes "云端编译自官方 v1.2.2 提交 114613cf（包含 OpenCode Go iOS 修复 1c3d4bce）；未签名，需自签后安装。" \
+            --notes "云端编译自 stitchcc626/NovaPersonalAgent@be79bc8c，并在构建中应用官方 OpenCode Go iOS 修复补丁 1c3d4bce；含回归测试，未签名，需自签后安装。" \
             --latest
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
           echo "tag=$tag" >> "$GITHUB_STEP_SUMMARY"
